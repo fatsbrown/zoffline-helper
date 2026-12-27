@@ -59,9 +59,8 @@ import xml.etree.ElementTree as ET
 import zlib
 from collections import namedtuple
 
-SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
-sys.path.insert(0, SCRIPT_DIR)
-sys.path.insert(0, os.path.join(SCRIPT_DIR, '..', 'protobuf'))
+SCRIPT_DIR = sys._MEIPASS
+sys.path.insert(0, os.path.join(sys.path[0], 'protobuf'))
 try:
     import profile_pb2
     import udp_node_msgs_pb2
@@ -70,7 +69,7 @@ except ImportError as exc:
     sys.exit('Cannot import profile_pb2/udp_node_msgs_pb2 (from ../protobuf) or zwift_wad (same folder as this script): %s. '
              'Run this script from the zoffline "scripts" directory.' % exc)
 
-STORAGE_DIR = os.path.join(SCRIPT_DIR, '..', 'storage')
+STORAGE_DIR = os.path.join(os.path.dirname(sys.executable), 'storage')
 
 # ---------------------------------------------------------------- constants
 
@@ -99,7 +98,7 @@ ASSET_DIRS = (
 )
 # when none of them exists the wad files are downloaded from the Zwift CDN, into the cdn folder of zoffline
 CDN_URL = 'https://cdn.zwift.com/gameassets/Zwift_Updates_Root/'
-CDN_DIR = os.path.normpath(os.path.join(SCRIPT_DIR, '..', 'cdn', 'gameassets', 'Zwift_Updates_Root'))
+CDN_DIR = os.path.normpath(os.path.join(os.path.dirname(sys.executable), 'cdn', 'gameassets', 'Zwift_Updates_Root'))
 
 # RoboPacer profiles from the retail server, one per category. id, weight, route and category letter are
 # overwritten for each generated pacer; the look and the name are kept. --template replaces them.
@@ -533,7 +532,7 @@ def y_units_per_meter(route, slope_scale):
 def load_road_data():
     """(limits, width profile, directory) from ../data/road_limits.txt and ../data/road_width_profile.txt, the files
     made by gen_road_limits.py and used by solo_blob.py."""
-    data_dir = os.path.normpath(os.path.join(SCRIPT_DIR, '..', 'data'))
+    data_dir = os.path.join(SCRIPT_DIR, 'data')
     limits_path = os.path.join(data_dir, 'road_limits.txt')
     profile_path = os.path.join(data_dir, 'road_width_profile.txt')
     if not os.path.isfile(limits_path):

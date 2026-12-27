@@ -29,14 +29,13 @@ import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
+SCRIPT_DIR = sys._MEIPASS
 ROUTEPACER = os.path.join(SCRIPT_DIR, 'routepacer.py')
-STORAGE_DIR = os.path.normpath(os.path.join(SCRIPT_DIR, '..', 'storage'))
+STORAGE_DIR = os.path.join(os.path.dirname(sys.executable), 'storage')
 ROBOPACERS_DIR = os.path.join(STORAGE_DIR, 'robopacers')
 SETTINGS_FILE = os.path.join(os.path.expanduser('~'), '.routepacer_gui.json')
 
 try:
-    sys.path.insert(0, SCRIPT_DIR)
     import routepacer as rp
     IMPORT_ERROR = None
 except (Exception, SystemExit) as exc:
@@ -770,7 +769,7 @@ class App(tk.Tk):
     def _list_by_script(self, assets_arg, world):
         args = ['--list'] + ([] if world == ALL_WORLDS else ['--world', world]) + (['--assets', assets_arg] if assets_arg else [])
         flags = subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
-        done = subprocess.run([python_for_child(), '-u', ROUTEPACER] + args, cwd=SCRIPT_DIR, capture_output=True, text=True,
+        done = subprocess.run(['routepacer.exe'] + args, cwd=SCRIPT_DIR, capture_output=True, text=True,
                               encoding='utf-8', errors='replace', creationflags=flags,
                               env=dict(os.environ, PYTHONIOENCODING='utf-8'))
         lines = (done.stdout + done.stderr).splitlines()
@@ -1177,7 +1176,7 @@ class App(tk.Tk):
         self._log(command_text(args), 'cmd')
         flags = subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
         try:
-            self.proc = subprocess.Popen([python_for_child(), '-u', ROUTEPACER] + args, cwd=SCRIPT_DIR,
+            self.proc = subprocess.Popen(['routepacer.exe'] + args, cwd=SCRIPT_DIR,
                                          stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                          text=True, encoding='utf-8', errors='replace', creationflags=flags,
                                          env=dict(os.environ, PYTHONIOENCODING='utf-8'))
