@@ -3,42 +3,67 @@ name: pyinstaller
 on:
   push:
     branches:
-      - master
+      - 'master'
+    tags:
+      - 'v*'
 
 jobs:
   build:
     runs-on: windows-latest
     strategy:
       fail-fast: false
+    permissions:
+      contents: write
 
     steps:
-    - uses: actions/checkout@v4
-    - uses: actions/setup-python@v5
+    - name: Checkout repository
+      uses: actions/checkout@v7
+
+    - name: Set up Python
+      uses: actions/setup-python@v7
       with:
         python-version: '3.12'
+        cache: 'pip'
 
-    - uses: engineerd/configurator@v0.0.10
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+
+    - name: Download and extract UPX
+      run: |
+        $url = "https://github.com/upx/upx/releases/download/v5.2.1/upx-5.2.1-win64.zip"
+        $output = "$env:TEMP\upx.zip"
+        $extractPath = "$env:TEMP\upx"
+        Invoke-WebRequest -Uri $url -OutFile $output
+        Expand-Archive -Path $output -DestinationPath $extractPath -Force
+        Add-Content -Path $env:GITHUB_PATH -Value "$extractPath\upx-5.2.1-win64"
+
+    - name: Build executable
+      run: |
+        pyinstaller routepacer.spec
+        pyinstaller routepacer_gui.spec
+
+    - name: Upload artifact
+      uses: actions/upload-artifact@v7
       with:
-        name: "upx.exe"
-        url: "https://github.com/upx/upx/releases/download/v4.2.4/upx-4.2.4-win64.zip"
-        pathInArchive: "upx-4.2.4-win64/upx.exe"
+        path: dist/*
 
-    - run: pip install -r requirements.txt
-    - run: pyinstaller bot_editor.spec
-    - run: pyinstaller get_profile.spec
-    - run: pyinstaller strava_auth.spec
-    - run: pyinstaller upload_activity.spec
-    - run: pyinstaller garmin_auth.spec
+    - name: Create release
+      if: startsWith(github.ref, 'refs/tags/')
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        TAG_NAME: ${{ github.ref_name }}
+      shell: bash
+      run: |
+        cat << EOF > notes.md
+        routepacer Windows only standalone executable.
 
-    - uses: vimtor/action-zip@v1.2
-      with:
-        files: dist configure_client.bat disable_zoffline.bat resources
-        dest: zoffline-helper.zip
-
-    - uses: WebFreak001/deploy-nightly@v3.1.0
-      with:
-        upload_url: https://uploads.github.com/repos/oldnapalm/zoffline-helper/releases/169846138/assets{?name,label}
-        release_id: 169846138
-        asset_path: zoffline-helper.zip
-        asset_name: zoffline-helper.zip
-        asset_content_type: application/zip
+        Note: The executable is made with pyinstaller. An unfortunate side effect is that some anti-virus software may falsely flag pyinstaller executables as malware. This is a [known issue](https://github.com/pyinstaller/pyinstaller/issues?q=is%3Aissue%20label%3Aantivirus-false-positives) and unavoidable. If you prefer, you can not use this exe and instead run routepacer directly from the source code.
+        EOF
+        if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+          gh release edit "$TAG_NAME" --title "routepacer $TAG_NAME" --notes-file notes.md
+        else
+          gh release create "$TAG_NAME" --title "routepacer $TAG_NAME" --notes-file notes.md
+        fi
+        gh release upload "$TAG_NAME" dist/* --clobber
