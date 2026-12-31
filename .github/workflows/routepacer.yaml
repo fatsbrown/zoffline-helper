@@ -1,0 +1,49 @@
+name: routepacer
+
+on: workflow_dispatch
+
+jobs:
+  build:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+    permissions:
+      contents: write
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7
+
+    - name: Set up Python
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.12'
+        cache: 'pip'
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install protobuf==6.33.5 pyinstaller
+
+    - name: Download and extract UPX
+      run: |
+        $url = "https://github.com/upx/upx/releases/download/v5.2.1/upx-5.2.1-win64.zip"
+        $output = "$env:TEMP\upx.zip"
+        $extractPath = "$env:TEMP\upx"
+        Invoke-WebRequest -Uri $url -OutFile $output
+        Expand-Archive -Path $output -DestinationPath $extractPath -Force
+        Add-Content -Path $env:GITHUB_PATH -Value "$extractPath\upx-5.2.1-win64"
+
+    - name: Build executable
+      run: |
+        pyinstaller routepacer_gui.spec
+
+    - name: Upload artifact
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git tag -f latest
+        git push origin latest --force
+        gh release upload latest dist/* --clobber
