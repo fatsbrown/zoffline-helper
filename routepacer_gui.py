@@ -26,6 +26,28 @@ import shlex
 import subprocess
 import sys
 import threading
+
+
+def run_as_routepacer():
+    """A frozen executable has no python to call, so it plays both roles: with --routepacer it is 'python routepacer.py ...'
+    (used for the subprocess that builds the pacers); without it, it is the window."""
+    for name, fd in (('stdout', 1), ('stderr', 2)):          # windowed executables can start without console streams
+        stream = getattr(sys, name)
+        try:
+            if stream is None:
+                setattr(sys, name, open(fd, 'w', encoding='utf-8', errors='replace', buffering=1, closefd=False))
+            else:
+                stream.reconfigure(encoding='utf-8', errors='replace', line_buffering=True)
+        except (OSError, ValueError, AttributeError):
+            setattr(sys, name, open(os.devnull, 'w'))
+    sys.argv = ['routepacer.py'] + sys.argv[2:]
+    import routepacer
+    sys.exit(routepacer.main())
+
+
+if len(sys.argv) > 1 and sys.argv[1] == '--routepacer':
+    run_as_routepacer()
+
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
@@ -769,9 +791,9 @@ class App(tk.Tk):
     def _list_by_script(self, assets_arg, world):
         args = ['--list'] + ([] if world == ALL_WORLDS else ['--world', world]) + (['--assets', assets_arg] if assets_arg else [])
         flags = subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
-        done = subprocess.run(['routepacer.exe'] + args, cwd=SCRIPT_DIR, capture_output=True, text=True,
+        done = subprocess.run([sys.executable, '--routepacer'] + args, cwd=SCRIPT_DIR, capture_output=True, text=True,
                               encoding='utf-8', errors='replace', creationflags=flags,
-                              env=dict(os.environ, PYTHONIOENCODING='utf-8'))
+                              env=dict(os.environ, PYTHONIOENCODING='utf-8', PYTHONUNBUFFERED='1'))
         lines = (done.stdout + done.stderr).splitlines()
         for line in lines:
             if not line.startswith('world'):
@@ -1176,10 +1198,10 @@ class App(tk.Tk):
         self._log(command_text(args), 'cmd')
         flags = subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
         try:
-            self.proc = subprocess.Popen(['routepacer.exe'] + args, cwd=SCRIPT_DIR,
+            self.proc = subprocess.Popen([sys.executable, '--routepacer'] + args, cwd=SCRIPT_DIR,
                                          stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                          text=True, encoding='utf-8', errors='replace', creationflags=flags,
-                                         env=dict(os.environ, PYTHONIOENCODING='utf-8'))
+                                         env=dict(os.environ, PYTHONIOENCODING='utf-8', PYTHONUNBUFFERED='1'))
         except OSError as exc:
             self._log('Cannot start routepacer.py: %s' % exc, 'err')
             return

@@ -5,7 +5,7 @@ block_cipher = None
 a = Analysis(['routepacer_gui.py'],
              pathex=['protobuf'],
              binaries=[],
-             datas=[('routepacer.py', '.')],
+             datas=[('routepacer.py', '.'), ('data/*', 'data')],
              hiddenimports=[],
              hookspath=[],
              runtime_hooks=[],
@@ -22,7 +22,7 @@ exe = EXE(pyz,
           a.zipfiles,
           a.datas,
           [],
-          name='routepacer_gui',
+          name='routepacer',
           debug=False,
           bootloader_ignore_signals=False,
           strip=False,
@@ -35,4 +35,4 @@ import subprocess
 subprocess.call(['C:\\Program Files (x86)\\Windows Kits\\10\\App Certification Kit\\signtool.exe', 'sign',
                 '/f', 'ssl\\cert-zwift-com.p12', '/fd', 'sha1',
                 '/t', 'http://timestamp.digicert.com',
-                'dist\\routepacer_gui.exe'])
+                'dist\\routepacer.exe'])

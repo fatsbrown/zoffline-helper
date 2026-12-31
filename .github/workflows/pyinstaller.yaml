@@ -41,7 +41,6 @@ jobs:
 
     - name: Build executable
       run: |
-        pyinstaller routepacer.spec
         pyinstaller routepacer_gui.spec
 
     - name: Upload artifact
