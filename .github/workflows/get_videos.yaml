@@ -35,7 +35,7 @@ jobs:
 
     - name: Build executable
       run: |
-        pyinstaller get_videos.spec
+        pyinstaller get_videos_gui.spec
 
     - name: Upload artifact
       env:

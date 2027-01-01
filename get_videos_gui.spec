@@ -2,17 +2,14 @@
 
 block_cipher = None
 
-import sys
-sys.modules['FixTk'] = None
-
-a = Analysis(['get_videos.py'],
+a = Analysis(['get_videos_gui.py'],
              pathex=['protobuf'],
              binaries=[],
              datas=[],
              hiddenimports=[],
              hookspath=[],
              runtime_hooks=[],
-             excludes=['FixTk', 'tcl', 'tk', '_tkinter', 'tkinter', 'Tkinter'],
+             excludes=[],
              win_no_prefer_redirects=False,
              win_private_assemblies=False,
              cipher=block_cipher,
@@ -31,7 +28,7 @@ exe = EXE(pyz,
           upx=True,
           upx_exclude=['python3.dll', 'api-ms-win-*.dll'],
           runtime_tmpdir=None,
-          console=True)
+          console=False)
 
 import subprocess
 subprocess.call(['C:\\Program Files (x86)\\Windows Kits\\10\\App Certification Kit\\signtool.exe', 'sign',

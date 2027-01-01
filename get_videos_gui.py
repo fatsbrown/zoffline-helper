@@ -14,7 +14,7 @@ from tkinter.scrolledtext import ScrolledText
 
 import get_videos as gv
 
-SCRIPT = Path(gv.__file__).resolve()
+WORKER = '--worker'  # internal flag: run the downloader instead of the GUI
 LOGS = gv.ROOT / 'logs'
 STATUS = LOGS / 'video-download-status.json'
 MANIFEST = LOGS / 'video-manifest-source.json'
@@ -22,6 +22,30 @@ STATES = {'starting': 'Starting', 'checking': 'Checking files', 'downloading': '
           'complete': 'Complete', 'sample_complete': 'Sample complete',
           'incomplete': 'Incomplete', 'interrupted': 'Interrupted', 'error': 'Error'}
 ON, OFF = '☑', '☐'
+
+
+def run_worker():
+    """Run get_videos.main(), sending its output to the pipe read by the GUI."""
+    if sys.stdout is None:  # PyInstaller --windowed has no standard streams
+        try:
+            sys.stdout = open(1, 'w', closefd=False)
+        except OSError:
+            import ctypes
+            import msvcrt
+            get_handle = ctypes.windll.kernel32.GetStdHandle
+            get_handle.restype = ctypes.c_void_p
+            sys.stdout = open(msvcrt.open_osfhandle(get_handle(-11), 0), 'w')
+    # Replaces -u and PYTHONIOENCODING, which a frozen executable ignores.
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace', line_buffering=True)
+    sys.stderr = sys.stdout
+    return gv.main()
+
+
+def main():
+    if sys.argv[1:2] == [WORKER]:
+        del sys.argv[1]
+        sys.exit(run_worker())
+    App().mainloop()
 
 
 class App(tk.Tk):
@@ -216,16 +240,12 @@ class App(tk.Tk):
         except ValueError as exc:
             messagebox.showwarning('Check the options', str(exc))
             return
-        python = Path(sys.executable)
-        if python.name.lower() == 'pythonw.exe':
-            python = python.with_name('python.exe')
         self.started = time.time()
         try:
             self.proc = subprocess.Popen(
-                [str(python), '-u', str(SCRIPT), *args],
+                [sys.executable, WORKER, *args],
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                 text=True, encoding='utf-8', errors='replace',
-                env=dict(os.environ, PYTHONIOENCODING='utf-8'),
                 creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
         except OSError as exc:
             messagebox.showerror('Failed to start', str(exc))
@@ -305,7 +325,10 @@ class App(tk.Tk):
             return
         self.cancelled = True
         if os.name == 'nt':
-            self.proc.terminate()  # safe: the script resumes from the .part files
+            # Kill the whole process tree: a --onefile executable or a venv python.exe
+            # may run the real work in a child process. Safe, thanks to the .part files.
+            subprocess.run(['taskkill', '/F', '/T', '/PID', str(self.proc.pid)],
+                           capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
         else:
             self.proc.send_signal(signal.SIGINT)  # same as Ctrl+C
 
@@ -318,4 +341,4 @@ class App(tk.Tk):
 
 
 if __name__ == '__main__':
-    App().mainloop()
+    main()
