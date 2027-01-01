@@ -26,8 +26,7 @@ exe = EXE(pyz,
           debug=False,
           bootloader_ignore_signals=False,
           strip=False,
-          upx=True,
-          upx_exclude=['python3.dll', 'api-ms-win-*.dll'],
+          upx=False,
           runtime_tmpdir=None,
           console=False)
 
